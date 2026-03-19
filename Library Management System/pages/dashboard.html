@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Library Management System</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar"></aside>
+
+        <main class="main-content">
+            <header class="page-header">
+                <div class="header-title">
+                    <h1>Library Dashboard</h1>
+                    <p>Welcome back! Here's what's happening today.</p>
+                </div>
+                <div class="header-actions">
+                    <button class="btn btn-primary" onclick="window.location.href='transactions.html'">+ New Transaction</button>
+                </div>
+            </header>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-head">
+                        <div class="stat-icon" style="background: rgba(99, 102, 241, 0.1); color: var(--primary);">📚</div>
+                    </div>
+                    <div class="stat-body">
+                        <h3>Total Books</h3>
+                        <div class="value" id="totalBooks">0</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-head">
+                        <div class="stat-icon" style="background: rgba(16, 185, 129, 0.1); color: var(--success);">✅</div>
+                    </div>
+                    <div class="stat-body">
+                        <h3>Available</h3>
+                        <div class="value" id="availBooks">0</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-head">
+                        <div class="stat-icon" style="background: rgba(245, 158, 11, 0.1); color: var(--warning);">🔄</div>
+                    </div>
+                    <div class="stat-body">
+                        <h3>Issued Books</h3>
+                        <div class="value" id="issuedBooks">0</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-head">
+                        <div class="stat-icon" style="background: rgba(239, 68, 68, 0.1); color: var(--danger);">⏰</div>
+                    </div>
+                    <div class="stat-body">
+                        <h3>Overdue</h3>
+                        <div class="value" id="overdueBooks">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 2rem; margin-top: 2rem;">
+                <section class="table-container" style="margin-top: 0;">
+                    <div style="padding: 1.5rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between;">
+                        <h2 style="font-size: 1.1rem;">Recent Transactions</h2>
+                        <a href="transactions.html" style="color: var(--primary); font-size: 0.875rem; font-weight: 600; text-decoration: none;">View All</a>
+                    </div>
+                    <table id="recentTable">
+                        <thead>
+                            <tr>
+                                <th>Book Title</th>
+                                <th>User</th>
+                                <th>Due Date</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </section>
+
+                <div style="background: var(--bg-card); padding: 1.5rem; border-radius: var(--radius); border: 1px solid var(--border);">
+                    <h2 style="font-size: 1.1rem; margin-bottom: 1.5rem;">Library Usage</h2>
+                    <div id="usageChart" style="display: flex; flex-direction: column; gap: 1.5rem;">
+                        
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../js/storage.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/ui.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            auth.requireAuth();
+            updateStats();
+            renderRecent();
+            renderChart();
+        });
+
+        function updateStats() {
+            const books = db.getAll(DB_KEYS.BOOKS);
+            const issued = db.getAll(DB_KEYS.ISSUED);
+            
+            const total = books.reduce((acc, b) => acc + Number(b.quantity), 0);
+            const avail = books.reduce((acc, b) => acc + Number(b.available), 0);
+            const activeIssued = issued.filter(i => i.status === 'issued');
+            
+            const today = new Date();
+            const overdue = activeIssued.filter(i => new Date(i.dueDate) < today);
+
+            document.getElementById('totalBooks').textContent = total;
+            document.getElementById('availBooks').textContent = avail;
+            document.getElementById('issuedBooks').textContent = activeIssued.length;
+            document.getElementById('overdueBooks').textContent = overdue.length;
+        }
+
+        function renderRecent() {
+            const issued = db.getAll(DB_KEYS.ISSUED).slice(-6).reverse();
+            const books = db.getAll(DB_KEYS.BOOKS);
+            const users = db.getAll(DB_KEYS.USERS);
+            const tbody = document.querySelector('#recentTable tbody');
+
+            tbody.innerHTML = issued.length ? issued.map(i => {
+                const book = books.find(b => b.id === i.bookId) || { title: 'Unknown' };
+                const user = users.find(u => u.id === i.userId) || { name: 'Unknown' };
+                const isOverdue = i.status === 'issued' && new Date(i.dueDate) < new Date();
+                
+                return `
+                    <tr>
+                        <td style="font-weight: 600;">${book.title}</td>
+                        <td>${user.name}</td>
+                        <td>${i.dueDate}</td>
+                        <td>
+                            <span class="badge ${isOverdue ? 'badge-blocked' : 'badge-active'}" 
+                                  style="background: ${i.status === 'returned' ? '#dcfce7' : (isOverdue ? '#fee2e2' : '#fef9c3')}; 
+                                         color: ${i.status === 'returned' ? '#166534' : (isOverdue ? '#991b1b' : '#854d0e')}">
+                                ${i.status === 'returned' ? 'Returned' : (isOverdue ? 'Overdue' : 'Issued')}
+                            </span>
+                        </td>
+                    </tr>
+                `;
+            }).join('') : '<tr><td colspan="4" style="text-align:center">No transactions yet</td></tr>';
+        }
+
+        function renderChart() {
+            const books = db.getAll(DB_KEYS.BOOKS);
+            const total = books.reduce((acc, b) => acc + Number(b.quantity), 0);
+            const categories = [...new Set(books.map(b => b.category))];
+            
+            const container = document.getElementById('usageChart');
+            container.innerHTML = categories.slice(0, 5).map(cat => {
+                const count = books.filter(b => b.category === cat).reduce((acc, b) => acc + Number(b.quantity), 0);
+                const percent = (count / total) * 100;
+                return `
+                    <div>
+                        <div style="display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 0.5rem;">
+                            <span>${cat}</span>
+                            <span>${count} books</span>
+                        </div>
+                        <div class="chart-track">
+                            <div class="chart-bar" style="width: ${percent}%; height: 100%;"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+    </script>
+</body>
+</html>

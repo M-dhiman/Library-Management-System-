@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Management - Library Management System</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar"></aside>
+
+        <main class="main-content">
+            <header class="page-header">
+                <div class="header-title">
+                    <h1>User Management</h1>
+                    <p>Manage library members and their access levels.</p>
+                </div>
+            </header>
+
+            <div class="filters-bar" style="display: flex; gap: 1rem; margin-bottom: 2rem;">
+                <input type="text" id="userSearch" placeholder="Search by name, username or email..." style="flex-grow: 1;" onkeyup="users.render()">
+                <select id="roleFilter" style="width: 150px;" onchange="users.render()">
+                    <option value="">All Roles</option>
+                    <option value="admin">Admin</option>
+                    <option value="user">User Member</option>
+                </select>
+            </div>
+
+            <section class="table-container">
+                <table id="usersTable">
+                    <thead>
+                        <tr>
+                            <th>User Member</th>
+                            <th>Email Address</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th>Joined Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </section>
+        </main>
+    </div>
+
+    <!-- User Modal -->
+    <div id="userModal" class="modal-overlay">
+        <div class="modal" style="max-width: 600px;">
+            <div id="userDetails"></div>
+            <div style="display: flex; justify-content: flex-end; margin-top: 2rem;">
+                <button class="btn btn-primary" onclick="ui.closeModal('userModal')">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/storage.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/ui.js"></script>
+    <script src="../js/users.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            auth.requireAuth('admin');
+            users.render();
+        });
+    </script>
+</body>
+</html>

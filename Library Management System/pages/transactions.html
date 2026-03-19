@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transactions - Library Management System</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar"></aside>
+
+        <main class="main-content">
+            <header class="page-header">
+                <div class="header-title">
+                    <h1>Library Transactions</h1>
+                    <p>Track book issuance, returns, and overdue records.</p>
+                </div>
+                <div class="header-actions">
+                    <button class="btn btn-primary" onclick="ui.openModal('issueModal')">Issue New Book</button>
+                </div>
+            </header>
+
+            <div class="filters-bar" style="margin-bottom: 2rem;">
+                <input type="text" id="transSearch" placeholder="Search by book title or user name..." onkeyup="transactions.render()">
+            </div>
+
+            <section class="table-container">
+                <table id="transTable">
+                    <thead>
+                        <tr>
+                            <th>Book Title</th>
+                            <th>Issued To</th>
+                            <th>Issue Date</th>
+                            <th>Due Date</th>
+                            <th>Return Date</th>
+                            <th>Fine</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </section>
+        </main>
+    </div>
+
+    <!-- Issue Modal -->
+    <div id="issueModal" class="modal-overlay">
+        <div class="modal" style="max-width: 500px;">
+            <h2>Issue Book</h2>
+            <form id="issueForm" onsubmit="transactions.issue(event)" style="margin-top: 1.5rem;">
+                <div class="form-group">
+                    <label>Select User</label>
+                    <select id="userSelect" required></select>
+                </div>
+                <div class="form-group">
+                    <label>Select Book</label>
+                    <select id="bookSelect" required></select>
+                </div>
+                <div class="form-group">
+                    <label>Issue Date</label>
+                    <input type="date" id="issueDate" required>
+                </div>
+                
+                <div style="display: flex; justify-content: flex-end; gap: 1rem; margin-top: 2rem;">
+                    <button type="button" class="btn btn-ghost" onclick="ui.closeModal('issueModal')">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Complete Issue</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="../js/storage.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/ui.js"></script>
+    <script src="../js/transactions.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            auth.requireAuth();
+            transactions.init();
+            document.getElementById('issueDate').value = new Date().toISOString().split('T')[0];
+        });
+    </script>
+</body>
+</html>

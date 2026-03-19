@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Books Management - Library Management System</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar"></aside>
+
+        <main class="main-content">
+            <header class="page-header">
+                <div class="header-title">
+                    <h1>Books Inventory</h1>
+                    <p>Manage and organize your library books.</p>
+                </div>
+                <div class="header-actions">
+                    <button class="btn btn-primary" onclick="books.editModal(null); document.getElementById('bookForm').reset(); document.getElementById('bookId').value=''; document.getElementById('imagePreview').src='../assets/book-placeholder.png'; ui.openModal('bookModal');">+ Add New Book</button>
+                </div>
+            </header>
+
+            <div class="filters-bar" style="display: flex; gap: 1rem; margin-bottom: 2rem; flex-wrap: wrap;">
+                <input type="text" id="bookSearch" placeholder="Search by Title, Author or ISBN..." style="flex-grow: 1;" onkeyup="books.render()">
+                <select id="catFilter" style="width: 200px;" onchange="books.render()">
+                    <option value="">All Categories</option>
+                    <option value="Programming">Programming</option>
+                    <option value="Fiction">Fiction</option>
+                    <option value="Science">Science</option>
+                    <option value="History">History</option>
+                </select>
+                <select id="sortFilter" style="width: 150px;" onchange="books.render()">
+                    <option value="newest">Newest First</option>
+                    <option value="az">A - Z</option>
+                    <option value="za">Z - A</option>
+                </select>
+            </div>
+
+            <section class="table-container">
+                <table id="booksTable">
+                    <thead>
+                        <tr>
+                            <th>Book Info</th>
+                            <th>ISBN</th>
+                            <th>Category</th>
+                            <th style="text-align: center;">Qty</th>
+                            <th style="text-align: center;">Avail</th>
+                            <th>Rack</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+                <div id="pagination" style="display: flex; justify-content: center; gap: 0.5rem; padding: 1.5rem; border-top: 1px solid var(--border);"></div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Book Modal -->
+    <div id="bookModal" class="modal-overlay">
+        <div class="modal" style="max-width: 800px;">
+            <h2 id="modalTitle">Manage Book</h2>
+            <form id="bookForm" onsubmit="books.save(event)">
+                <input type="hidden" id="bookId">
+                <div style="display: grid; grid-template-columns: 250px 1fr; gap: 2.5rem; margin-top: 1.5rem;">
+                    <div class="image-upload-section">
+                        <div class="image-preview-container">
+                            <img id="imagePreview" src="../assets/book-placeholder.png" alt="Preview">
+                        </div>
+                        <input type="file" id="bookImage" accept="image/*" onchange="books.handleImageUpload(event)" style="font-size: 0.8rem;">
+                    </div>
+                    
+                    <div class="fields-section">
+                        <div class="form-group">
+                            <label>Book Title</label>
+                            <input type="text" id="title" required>
+                        </div>
+                        <div class="grid-2">
+                            <div class="form-group">
+                                <label>Author</label>
+                                <input type="text" id="author" required>
+                            </div>
+                            <div class="form-group">
+                                <label>ISBN</label>
+                                <input type="text" id="isbn" required>
+                            </div>
+                        </div>
+                        <div class="grid-2">
+                            <div class="form-group">
+                                <label>Category</label>
+                                <select id="category" required>
+                                    <option value="Programming">Programming</option>
+                                    <option value="Fiction">Fiction</option>
+                                    <option value="Science">Science</option>
+                                    <option value="History">History</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Total Quantity</label>
+                                <input type="number" id="quantity" min="1" required>
+                            </div>
+                        </div>
+                        <div class="grid-2">
+                            <div class="form-group">
+                                <label>Rack Number</label>
+                                <input type="text" id="rack" placeholder="e.g. A-101">
+                            </div>
+                            <div class="form-group">
+                                <label>Publisher</label>
+                                <input type="text" id="publisher">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Publication Year</label>
+                            <input type="number" id="year" min="1800" max="2026">
+                        </div>
+                    </div>
+                </div>
+                
+                <div style="display: flex; justify-content: flex-end; gap: 1rem; margin-top: 2rem;">
+                    <button type="button" class="btn btn-ghost" onclick="ui.closeModal('bookModal')">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="../js/storage.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/ui.js"></script>
+    <script src="../js/books.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            auth.requireAuth();
+            books.render();
+        });
+    </script>
+</body>
+</html>

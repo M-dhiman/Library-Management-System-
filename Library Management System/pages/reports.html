@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reports & Logs - Library Management System</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar"></aside>
+
+        <main class="main-content">
+            <header class="page-header">
+                <div class="header-title">
+                    <h1>Reports & Activity Logs</h1>
+                    <p>Analyze library data and track administrative actions.</p>
+                </div>
+            </header>
+
+            <div class="stats-grid" style="margin-bottom: 3rem;">
+                <div class="stat-card">
+                    <div class="stat-body">
+                        <h3>Export Data</h3>
+                        <div style="display: flex; gap: 1rem; margin-top: 1rem;">
+                            <button class="btn btn-primary" onclick="reports.exportToCSV('books')">Books CSV</button>
+                            <button class="btn btn-primary" onclick="reports.exportToCSV('issued')">Issued CSV</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <section class="table-container">
+                <div style="padding: 1.5rem; border-bottom: 1px solid var(--border);">
+                    <h2 style="font-size: 1.1rem;">System Activity Logs</h2>
+                </div>
+                <table id="logsTable">
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>User</th>
+                            <th>Action Performed</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </section>
+        </main>
+    </div>
+
+    <script src="../js/storage.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/ui.js"></script>
+    <script src="../js/reports.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            auth.requireAuth('admin');
+            reports.render();
+        });
+    </script>
+</body>
+</html>

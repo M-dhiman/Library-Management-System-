@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile - Library Management System</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar"></aside>
+
+        <main class="main-content">
+            <header class="page-header">
+                <div class="header-title">
+                    <h1>My Profile</h1>
+                    <p>Manage your account, view fines, and favorites.</p>
+                </div>
+            </header>
+
+            <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 2rem;">
+                <div class="stat-card" style="align-items: center; text-align: center;">
+                    <div id="profAvatar" class="avatar" style="width: 100px; height: 100px; font-size: 2.5rem; margin-bottom: 1.5rem;">A</div>
+                    <h2 id="profName">User Name</h2>
+                    <p id="profRole" style="text-transform: uppercase; font-size: 0.8rem; color: var(--primary); font-weight: 700; margin-top: 0.5rem;">User</p>
+                    <p id="profEmail" style="color: var(--text-muted); margin-top: 0.5rem;">email@example.com</p>
+                    
+                    <div style="margin-top: 2rem; width: 100%; border-top: 1px solid var(--border); padding-top: 1.5rem;">
+                        <h3 style="font-size: 0.9rem; margin-bottom: 1rem;">Unpaid Fines</h3>
+                        <div id="totalFine" style="font-size: 2rem; font-weight: 800; color: var(--danger);">₹0</div>
+                        <button class="btn btn-primary" style="width: 100%; margin-top: 1rem;" onclick="payFines()">Pay Fines Now</button>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="table-container" style="margin-top: 0;">
+                        <div style="padding: 1.5rem; border-bottom: 1px solid var(--border);">
+                            <h2 style="font-size: 1.1rem;">My Issued Books</h2>
+                        </div>
+                        <table id="myIssuedTable">
+                            <thead>
+                                <tr>
+                                    <th>Book</th>
+                                    <th>Due Date</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+
+                    <div class="table-container">
+                        <div style="padding: 1.5rem; border-bottom: 1px solid var(--border);">
+                            <h2 style="font-size: 1.1rem;">My Reservations</h2>
+                        </div>
+                        <table id="myReservationsTable">
+                            <thead>
+                                <tr>
+                                    <th>Book</th>
+                                    <th>Date</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../js/storage.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/ui.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            auth.requireAuth();
+            renderProfile();
+        });
+
+        function renderProfile() {
+            const session = auth.getSession();
+            const user = db.getAll(DB_KEYS.USERS).find(u => u.id === session.id);
+            const issued = db.getAll(DB_KEYS.ISSUED).filter(i => i.userId === session.id);
+            const reservations = db.getAll(DB_KEYS.RESERVATIONS).filter(r => r.userId === session.id);
+            const fines = db.getAll(DB_KEYS.FINES).filter(f => f.userId === session.id && f.status === 'unpaid');
+            const books = db.getAll(DB_KEYS.BOOKS);
+
+            document.getElementById('profAvatar').textContent = user.name.charAt(0);
+            document.getElementById('profName').textContent = user.name;
+            document.getElementById('profRole').textContent = user.role;
+            document.getElementById('profEmail').textContent = user.email;
+            
+            const totalFine = fines.reduce((sum, f) => sum + f.amount, 0);
+            document.getElementById('totalFine').textContent = '₹' + totalFine;
+
+            
+            const issuedTbody = document.querySelector('#myIssuedTable tbody');
+            issuedTbody.innerHTML = issued.map(i => {
+                const b = books.find(book => book.id === i.bookId) || { title: 'Unknown' };
+                return `
+                    <tr>
+                        <td>${b.title}</td>
+                        <td>${i.dueDate}</td>
+                        <td><span class="badge ${i.status === 'returned' ? 'badge-active' : 'badge-warning'}">${i.status}</span></td>
+                    </tr>
+                `;
+            }).join('') || '<tr><td colspan="3">No books issued</td></tr>';
+
+        
+            const resTbody = document.querySelector('#myReservationsTable tbody');
+            resTbody.innerHTML = reservations.map(r => {
+                const b = books.find(book => book.id === r.bookId) || { title: 'Unknown' };
+                return `
+                    <tr>
+                        <td>${b.title}</td>
+                        <td>${new Date(r.timestamp).toLocaleDateString()}</td>
+                        <td><span class="badge" style="background: #e2e8f0;">${r.status}</span></td>
+                    </tr>
+                `;
+            }).join('') || '<tr><td colspan="3">No reservations</td></tr>';
+        }
+
+        function payFines() {
+            const session = auth.getSession();
+            const fines = db.getAll(DB_KEYS.FINES);
+            let paidCount = 0;
+            
+            fines.forEach(f => {
+                if (f.userId === session.id && f.status === 'unpaid') {
+                    f.status = 'paid';
+                    paidCount++;
+                }
+            });
+            
+            if (paidCount > 0) {
+                db.setAll(DB_KEYS.FINES, fines);
+                db.log(session.id, 'Paid all outstanding fines');
+                ui.showToast('All fines paid successfully');
+                renderProfile();
+            } else {
+                ui.showToast('No pending fines', 'error');
+            }
+        }
+    </script>
+</body>
+</html>
